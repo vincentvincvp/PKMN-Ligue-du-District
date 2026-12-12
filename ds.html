@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ligue du District DS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root {
+  --pitch: #1f6f3d; --pitch-deep: #154d2b; --chalk: #f4f6f1; --ink: #17221b; --muted: #5d6b62;
+  --line: #d8e0d9; --panel: #ffffff; --bg: #eef2ec; --amber: #e8a317; --red: #c2412d; --ok: #2e8b4e;
+  --font-display: "Saira Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --pitch: #2d8a50; --pitch-deep: #0f2a19; --chalk: #e9efe8; --ink: #e6ece6; --muted: #98a89c;
+  --line: #2a3a2f; --panel: #142019; --bg: #0b130e; --amber: #f2b632; --red: #e0644f; --ok: #4fb874; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --pitch: #2d8a50; --pitch-deep: #0f2a19; --chalk: #e9efe8; --ink: #e6ece6; --muted: #98a89c;
+  --line: #2a3a2f; --panel: #142019; --bg: #0b130e; --amber: #f2b632; --red: #e0644f; --ok: #4fb874; color-scheme: dark }
+* { box-sizing: border-box }
+html, body { margin: 0; min-height: 100% }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45 }
+button, input { font: inherit; color: inherit }
+button { cursor: pointer }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px }
+
+.top { position: sticky; top: 0; z-index: 5; background: var(--pitch-deep); color: #f4f6f1;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap }
+.brand { font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: .04em; text-transform: uppercase; line-height: 1 }
+.brand small { display: block; font-family: var(--font-body); font-weight: 500; font-size: 12px; letter-spacing: .02em; text-transform: none; opacity: .75; margin-top: 2px }
+.who { margin-left: auto; display: flex; gap: 4px; background: rgba(255,255,255,.08); border-radius: 999px; padding: 3px }
+.who button { border: 0; background: transparent; color: #f4f6f1; padding: 6px 14px; border-radius: 999px; font-weight: 600 }
+.who button[aria-pressed="true"] { background: #f4f6f1; color: #154d2b }
+
+main { max-width: 760px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 16px }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px }
+h2 { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: 18px; margin: 0 0 8px }
+p { margin: 0 0 10px }
+.muted { color: var(--muted); font-size: 13px }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 14px; font-weight: 600 }
+.btn.primary { background: var(--pitch); border-color: var(--pitch); color: #fff }
+.btn:disabled { opacity: .5; cursor: default }
+.file { position: relative; overflow: hidden }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer }
+
+#stage { display: none; background: #000; border-radius: 14px; overflow: hidden; width: 100%; max-width: 520px; margin: 0 auto;
+  aspect-ratio: 2 / 3; max-height: calc(100vh - 140px) }
+#stage.on { display: block }
+select.btn { background: var(--panel) }
+#game { width: 100%; height: 100% }
+.status { font-family: var(--font-data); font-size: 12px; color: var(--muted) }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: var(--pitch-deep); color: #f4f6f1; padding: 10px 16px; border-radius: 10px; font-weight: 600; display: none; z-index: 20; max-width: calc(100% - 32px) }
+.toast.on { display: block }
+.tag { display: inline-block; font-family: var(--font-data); font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line) }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Ligue du District<small>Émulateur Nintendo DS</small></div>
+  <div class="who" role="group" aria-label="Joueur">
+    <button data-p="Vince">Vince</button><button data-p="Arne">Arne</button><button data-p="Tom">Tom</button>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="setup">
+    <h2>Lancer le jeu</h2>
+    <p>Choisis ton pseudo en haut, puis charge ton fichier <b>.nds</b>. Il reste sur ton appareil et n'est envoyé nulle part. Il est gardé dans ton navigateur : la prochaine fois, tu n'auras qu'à appuyer sur « Reprendre ».</p>
+    <div class="row">
+      <button class="btn primary" id="resume" hidden>Reprendre</button>
+      <label class="btn file">Charger un jeu .nds<input type="file" id="pick" accept=".nds"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="muted" for="core">Moteur</label>
+      <select id="core" class="btn" style="padding:6px 10px">
+        <option value="melonds">melonDS (recommandé)</option>
+        <option value="desmume2015">DeSmuME (plus léger)</option>
+      </select>
+    </div>
+    <p class="muted" style="margin-top:10px">Gros jeu (Boundless ≈ 500 Mo) : joue sur ordinateur avec Chrome ou Edge. Sur téléphone, le navigateur risque de manquer de mémoire. Décompresse le .zip avant de charger le .nds.</p>
+    <p class="status" id="romInfo"></p>
+  </section>
+
+  <div id="stage"><div id="game"></div></div>
+
+  <section class="card">
+    <h2>Sauvegarde</h2>
+    <p>Pense à <b>sauvegarder dans le jeu</b>. Une copie de ta sauvegarde est aussi faite toutes les minutes, et chaque fois que tu quittes la page.</p>
+    <div class="row">
+      <button class="btn" id="exp" disabled>Exporter (.sav)</button>
+      <label class="btn file" id="impL" style="opacity:.5">Importer un .sav<input type="file" id="imp" accept=".sav,.dsv,.srm" disabled></label>
+      <button class="btn" id="restore" disabled>Récupérer la copie auto</button>
+    </div>
+    <p class="status" id="saveInfo">Aucune copie auto pour l'instant.</p>
+  </section>
+
+  <section class="card">
+    <h2>Classement &amp; En direct</h2>
+    <p class="muted">Arrive bientôt sur cette page, comme pour la GBA : badges, équipe, combats et notifications. Il faut d'abord que je sache où ce jeu range ces infos.</p>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const toast = (m, ms = 2600) => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); };
+
+  // ---- pseudo (Vince / Arne / Tom) ----
+  const ls = { get: k => { try { return localStorage.getItem(k) } catch (e) { return null } },
+               set: (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} } };
+  let player = ls.get('ldd-player') || '';
+  const paintWho = () => document.querySelectorAll('.who button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === player));
+  document.querySelectorAll('.who button').forEach(b => b.onclick = () => {
+    if (started && player && b.dataset.p !== player) { toast('Recharge la page pour changer de joueur.'); return; }
+    player = b.dataset.p; ls.set('ldd-player', player); paintWho();
+  });
+  paintWho();
+
+  // ---- IndexedDB : jeu + copies de sauvegarde ----
+  let dbp = null;
+  const db = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('ldd-ds', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('rom'); r.result.createObjectStore('saves'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const idb = async (store, mode, fn) => {
+    try { const d = await db(); return await new Promise((res, rej) => {
+      const tx = d.transaction(store, mode); const q = fn(tx.objectStore(store));
+      tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); });
+    } catch (e) { return null }
+  };
+  const putRom = (name, blob) => idb('rom', 'readwrite', s => s.put({ name, blob }, 'last'));
+  const getRom = () => idb('rom', 'readonly', s => s.get('last'));
+  const saveKey = () => (player || 'joueur') + '|' + gameName;
+  const putSave = data => idb('saves', 'readwrite', s => s.put({ data, at: Date.now() }, saveKey()));
+  const getSave = () => idb('saves', 'readonly', s => s.get(saveKey()));
+
+  let started = false, gameName = '';
+
+  (async () => {
+    const r = await getRom();
+    if (r && r.blob) { const b = $('#resume'); b.hidden = false; b.textContent = 'Reprendre ' + r.name; b.onclick = () => start(r.name, r.blob); }
+  })();
+
+  // coupe la fin vide de la ROM (remplissage 0xFF) : 512 Mo -> ~475 Mo pour Boundless
+  async function trim(f) {
+    try {
+      const h = new DataView(await f.slice(0, 0x220).arrayBuffer());
+      const ntr = h.getUint32(0x80, true), dsi = h.getUint32(0x210, true);
+      const used = Math.max(ntr, (h.getUint8(0x12) & 2) ? dsi : 0);
+      if (used > 0x200 && used < f.size) return new File([f.slice(0, used)], f.name);
+    } catch (e) {}
+    return f;
+  }
+  const coreSel = $('#core');
+  coreSel.value = ls.get('ldd-ds-core') || 'melonds';
+  coreSel.onchange = () => ls.set('ldd-ds-core', coreSel.value);
+
+  $('#pick').onchange = async e => {
+    let f = e.target.files[0]; if (!f) return;
+    if (/\.(zip|7z)$/i.test(f.name)) { toast('Décompresse d\'abord le .zip, puis charge le fichier .nds.', 5000); return; }
+    f = await trim(f);
+    start(f.name, f);
+    putRom(f.name, f); // copie en arrière-plan pour « Reprendre »
+  };
+
+  function start(name, blob) {
+    if (!player) { toast('Choisis d\'abord ton pseudo en haut.'); return; }
+    if (started) { location.reload(); return; }
+    started = true;
+    gameName = name.replace(/\.(nds|zip|7z)$/i, '');
+    $('#setup').hidden = true;
+    $('#stage').classList.add('on');
+    window.EJS_player = '#game';
+    window.EJS_core = coreSel.value;
+    window.EJS_gameName = gameName;
+    window.EJS_gameUrl = blob instanceof File ? blob : new File([blob], name);
+    window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+    window.EJS_language = 'fr-FR';
+    window.EJS_color = '#1f6f3d';
+    window.EJS_startOnLoaded = true;
+    window.EJS_ready = () => {};
+    window.EJS_onGameStart = () => {
+      ['#exp', '#imp', '#restore'].forEach(s => $(s).disabled = false); $('#impL').style.opacity = 1;
+      showSaveInfo();
+      setInterval(backup, 60000);
+    };
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+    sc.onerror = () => toast('Impossible de charger l\'émulateur (connexion ?).', 5000);
+    document.body.appendChild(sc);
+  }
+
+  // ---- sauvegardes ----
+  const gm = () => window.EJS_emulator && window.EJS_emulator.gameManager;
+  const readSave = () => { try { const d = gm().getSaveFile(); return d && d.length ? new Uint8Array(d) : null } catch (e) { return null } };
+  async function backup() {
+    const d = readSave(); if (!d) return;
+    await putSave(d); showSaveInfo();
+  }
+  async function showSaveInfo() {
+    const s = await getSave();
+    $('#saveInfo').textContent = s ? 'Dernière copie auto : ' + new Date(s.at).toLocaleString('fr-FR') + ' (' + player + ')' : 'Aucune copie auto pour l\'instant.';
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && started) backup(); });
+  window.addEventListener('pagehide', () => { if (started) backup(); });
+
+  function writeSave(data) {
+    const g = gm(); if (!g) return false;
+    try {
+      const path = g.getSaveFilePath(); const parts = path.split('/'); let cp = '';
+      for (let i = 0; i < parts.length - 1; i++) { if (!parts[i]) continue; cp += '/' + parts[i]; if (!g.FS.analyzePath(cp).exists) g.FS.mkdir(cp); }
+      if (g.FS.analyzePath(path).exists) g.FS.unlink(path);
+      g.FS.writeFile(path, data); g.loadSaveFiles(); return true;
+    } catch (e) { return false }
+  }
+  $('#exp').onclick = () => {
+    const d = readSave(); if (!d) { toast('Pas encore de sauvegarde : sauvegarde d\'abord dans le jeu.'); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d]));
+    const t = new Date(); a.download = gameName + '-' + player + '-' + t.toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.sav';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  $('#imp').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const ok = writeSave(new Uint8Array(await f.arrayBuffer()));
+    toast(ok ? 'Sauvegarde importée : redémarre le jeu depuis le menu de l\'émulateur.' : 'Import impossible : passe par le menu de l\'émulateur.', 5000);
+    e.target.value = '';
+  };
+  $('#restore').onclick = async () => {
+    const s = await getSave(); if (!s) { toast('Aucune copie auto.'); return; }
+    if (!confirm('Remplacer la sauvegarde actuelle par la copie du ' + new Date(s.at).toLocaleString('fr-FR') + ' ?')) return;
+    toast(writeSave(s.data) ? 'Copie restaurée : redémarre le jeu depuis le menu de l\'émulateur.' : 'Restauration impossible.', 5000);
+  };
+})();
+</script>
+</body>
+</html>
