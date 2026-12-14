@@ -244,7 +244,7 @@ select#pseudo { border: 1px solid var(--line); background: var(--bg); border-rad
     <div>
       <h2>En direct</h2>
       <div class="fctl" id="fctl"></div>
-      <div class="feed" id="feed"><div><span class="muted">Rien pour l'instant. Ici s'affichent en direct : les K.O., les recrues, les Pokémon de zone et les badges.</span></div></div>
+      <div class="feed" id="feed"><div><span class="muted">Rien pour l'instant. Ici s'affichent en direct, pour Vince, Arne et Tom : les sauvegardes, les K.O., les recrues, les Pokémon de zone et les badges.</span></div></div>
     </div>
     <div>
       <h2>Classement du District</h2>
@@ -12040,10 +12040,10 @@ function makeGBA() {
     const buf = gba.mmu.save && gba.mmu.save.buffer;
     if (!buf) return;
     idb.set('save', buf.slice(0));
-    setTimeout(onGameSaved, 50);
+    clearTimeout(saveTimer); saveTimer = setTimeout(onGameSaved, 1500);
   };
 }
-let journeyOK = false;
+let journeyOK = false, saveTimer = 0;
 /* lit le premier fichier d'un .zip (stocké ou compressé « deflate ») */
 async function unzipFirst(z) {
   const v = new DataView(z.buffer, z.byteOffset, z.byteLength);
@@ -12259,11 +12259,11 @@ const sbH = { apikey: SB_KEY, 'Content-Type': 'application/json' };
 const sb = {
   async list() {
     const r = await fetch(`${SB_URL}/rest/v1/${SB_TABLE}?select=id,data`, { headers: sbH, cache: 'no-store' });
-    if (!r.ok) throw new Error('lecture ' + r.status); return r.json();
+    if (!r.ok) { const e = new Error('lecture ' + r.status); e.status = r.status; throw e; } return r.json();
   },
   async set(id, data) {
     const r = await fetch(`${SB_URL}/rest/v1/${SB_TABLE}?on_conflict=id`, { method: 'POST', headers: { ...sbH, Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ id, data, maj: new Date().toISOString() }]) });
-    if (!r.ok) throw new Error('écriture ' + r.status);
+    if (!r.ok) { const e = new Error('écriture ' + r.status); e.status = r.status; throw e; }
   }
 };
 db = {
@@ -12285,7 +12285,7 @@ function initShared() {
     if (mine && Array.isArray(mine.villes)) for (const v of mine.villes) villesVues.add(v);
     if (mine && Array.isArray(mine.zones)) for (const z of mine.zones) zonesVues.add(z);
     render();
-  }, err => syncStatus('Classement : lecture impossible pour le moment.', true));
+  }, err => syncStatus(err && (err.status === 404 || err.status === 400) ? 'Classement : la table journey_joueurs n\'existe pas encore dans Supabase. Lance une fois le script supabase-journey.sql.' : 'Classement : lecture impossible pour le moment (réseau ?).', true));
 }
 initShared();
 
@@ -12321,7 +12321,7 @@ async function push(etat, events, resetEntry) {
     syncStatus('Classement mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.');
   } catch (e) {
     pushing = false;
-    syncStatus(e && e.code === 'not_granted' ? "Tu n'as pas le droit d'écrire dans ce classement : demande au créateur de te donner l'accès pour interagir." : `Pas de réseau : ${queue.length} événement(s) en attente, envoi automatique au retour du réseau.`, true);
+    syncStatus(e && (e.status === 401 || e.status === 403) ? 'Classement : Supabase refuse l\'écriture. Lance le script supabase-journey.sql (droits de la table).' : e && e.status === 404 ? 'Classement : la table journey_joueurs n\'existe pas : lance le script supabase-journey.sql.' : e && e.code === 'not_granted' ? "Tu n'as pas le droit d'écrire dans ce classement : demande au créateur de te donner l'accès pour interagir." : `Pas de réseau : ${queue.length} événement(s) en attente, envoi automatique au retour du réseau.`, true);
   }
 }
 
@@ -12502,12 +12502,12 @@ const hm = m => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
 const ago = t => { const s = (Date.now() - t) / 1000; if (s < 90) return "à l'instant"; if (s < 3600) return `il y a ${Math.round(s / 60)} min`; if (s < 86400) return `il y a ${Math.round(s / 3600)} h`; return `il y a ${Math.round(s / 86400)} j`; };
 function render() {
   const R = resetAt();
-  const list = players.filter(p => p.etat && (p.maj || 0) >= R).slice().sort((a, b) =>
+  const list = players.filter(p => p.etat && (p.maj || 0) >= R && ['Vince', 'Arne', 'Tom'].includes(p.id)).slice().sort((a, b) =>
     (b.etat.champion - a.etat.champion) || (b.etat.nbBadges - a.etat.nbBadges) ||
     (Math.max(0, ...b.etat.equipe.map(x => x.niv)) - Math.max(0, ...a.etat.equipe.map(x => x.niv))) || (a.etat.minutes - b.etat.minutes));
   const board = $('#board');
-  if (!list.length) { board.innerHTML = '<div class="empty">Personne n\'a encore sauvegardé. Le premier qui sauvegarde sa partie en jeu apparaît ici.</div>'; }
-  else board.innerHTML = list.map((p, i) => {
+  const absents = ['Vince', 'Arne', 'Tom'].filter(n => !list.some(p => p.id === n));
+  board.innerHTML = list.map((p, i) => {
     const e = p.etat;
     const tags = (e.champion ? '<span class="tag champ">Champion de Kanto</span>' : '') + (e.nuzlocke ? '<span class="tag nuz">Nuzlocke</span>' : '');
     const ko = e.nuzlocke ? (e.vestiaire || 0) : (p.fil || []).filter(f => f && f.t >= R && /est K\.O\.|est tombé/.test(f.txt)).length;
@@ -12521,9 +12521,14 @@ function render() {
       <div class="team" style="grid-column:2">${team}</div>
       <div class="meta" style="grid-column:2">${e.lieu ? `<span><b>Lieu</b> ${esc(e.lieu)}</span>` : ''}<span><b>Temps</b> ${hm(e.minutes)}</span><span><b>K.O.</b> ${ko}</span><span>mis à jour ${ago(p.maj)}</span></div>
     </article>`;
-  }).join('');
+  }).join('') + absents.map((n, j) => `<article class="player${n === myId ? ' me' : ''}" style="opacity:.6">
+      <div class="rank">${list.length + j + 1}</div>
+      <div class="name"><b>${esc(n)}</b></div>
+      <div class="badges" aria-label="0 badge sur 8">${[0,0,0,0,0,0,0,0].map((b, k) => badgeSVG(k + 1, 0)).join('')}<span>0/8</span></div>
+      <div class="team" style="grid-column:2"><span class="muted">Pas encore commencé : apparaît à sa première sauvegarde.</span></div>
+    </article>`).join('');
   const all = players.flatMap(p => (p.fil || []).filter(f => f && f.t >= R && f.txt !== 'a lancé le jeu.').map(f => ({ ...f, who: p.pseudo })));
-  drawFilters([...new Set(all.map(f => f.who))].sort());
+  drawFilters(['Vince', 'Arne', 'Tom']);
   const feed = filterFeed(all);
   checkToasts();
   const heure = t => { const d = new Date(t), now = new Date(); const hh = `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}`;
